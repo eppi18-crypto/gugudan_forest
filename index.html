@@ -81,7 +81,7 @@ main.game{max-width:1240px;margin:0 auto;padding:14px 16px 10px;display:grid;gri
 <section>
 <div class="stage" id="stage">
 <div class="load" id="load">3D 숲 마을을 만드는 중이에요…</div>
-<div class="ov hudl"><div class="pane" id="goalBox" hidden><div class="gl"><span id="goalLabel">반 목표</span><span id="goalNum"></span></div><div class="bar"><i id="goalBar"></i></div></div><div class="pane" id="questBox" hidden></div></div>
+<div class="ov hudl"><div class="pane" id="goalBox" hidden><div class="gl"><span id="goalLabel">반 목표</span><span id="goalNum"></span></div><div class="bar"><i id="goalBar"></i></div></div><div class="pane" id="nextBox" hidden></div><div class="pane" id="questBox" hidden></div></div>
 <div class="ov zonetag" id="zoneTag"></div>
 <div class="ov tip" id="tip">빛나는 수정을 찾아가요! 화면을 옆으로 끌면 주위를 둘러볼 수 있어요.</div>
 <div class="ov announce" id="announce" hidden></div>
@@ -135,7 +135,7 @@ ol.rank .sc{font-family:Jua;font-size:18px}
 <div class="card"><h2>놀이 방법</h2><ol class="how">
 <li>방향키(또는 화면 터치)로 움직여요. Q·E 키나 ⟲⟳ 버튼, 화면 끌기로 시점을 돌려요.</li>
 <li>빛나는 수정에 닿으면 문제가 나와요. 맞히면 코인을 받아요.</li>
-<li>한 단에서 8문제를 맞히면 그 단을 익힌 거예요. 단을 익히면 새 지역이 열려요.</li>
+<li>한 단에서 5문제를 맞히면 그 단을 익힌 거예요. 단을 익히면 새 지역이 열려요. 왼쪽 위에 얼마나 남았는지 나와요.</li>
 <li>머리 위에 느낌표가 있는 마을 사람에게 가면 부탁을 들어줄 수 있어요.</li>
 <li>우리 반 모두가 문제를 맞힐수록 반 목표가 채워져요.</li>
 <li>상점에서 아이템을 사고, 시작 위치 옆 게시판에서 랭킹을 봐요.</li>
@@ -278,7 +278,7 @@ footer.foot button{min-height:36px;font-size:15px;background:transparent;border:
 <div class="modal" id="mMap" hidden>
 <div class="box" role="dialog" aria-labelledby="mpT" style="width:min(640px,100%)">
 <h2 id="mpT">모험 지도</h2>
-<p>한 단에서 8문제를 맞히면 그 단을 익힌 거예요. 단을 익히면 다음 지역이 열려요.</p>
+<p>한 단에서 5문제를 맞히면 그 단을 익힌 거예요. 단을 익히면 다음 지역이 열려요.</p>
 <canvas id="miniMap" width="320" height="300"></canvas>
 <div class="zl" id="zoneList"></div>
 <button class="btn go" id="bMapClose">지도 닫기</button>
@@ -396,13 +396,13 @@ const ITEMS=[
  {id:'star',name:'별 조각',price:100,pts:35,multi:true}];
 const IDS=new Set(ITEMS.map(i=>i.id));
 const SAYS=['안녕!','잘했어!','같이 하자!','고마워!','최고야!'];
-const MASTER=8;
+const MASTER=5;
 const ZONES=[
- {name:'마을 광장',dans:[2,5],col:'#ffc83d',crys:'#59c3ff',n:5},
- {name:'반짝 연못',dans:[3,6],col:'#4ad2e0',crys:'#46f0d8',n:3},
- {name:'바람 언덕',dans:[4,8],col:'#8fd16a',crys:'#9cf06a',n:3},
- {name:'강 건너 숲',dans:[7,9],col:'#c38cf0',crys:'#c79bff',n:3},
- {name:'하늘섬',dans:[1,0],col:'#ff9f6b',crys:'#ffd36b',n:3,mix:true}];
+ {name:'마을 광장',dans:[2,5],col:'#ffc83d',crys:'#59c3ff',n:10},
+ {name:'반짝 연못',dans:[3,6],col:'#4ad2e0',crys:'#46f0d8',n:6},
+ {name:'바람 언덕',dans:[4,8],col:'#8fd16a',crys:'#9cf06a',n:6},
+ {name:'강 건너 숲',dans:[7,9],col:'#c38cf0',crys:'#c79bff',n:6},
+ {name:'하늘섬',dans:[1,0],col:'#ff9f6b',crys:'#ffd36b',n:5,mix:true}];
 const danName=d=>d===0?'0의 곱':d+'단';
 const zoneDansText=z=>ZONES[z].dans.map(danName).join('·')+(ZONES[z].mix?'·모든 단 섞기':'');
 const pick=a=>a[Math.random()*a.length|0];
@@ -476,7 +476,7 @@ const sid=(Math.random().toString(36)+Math.random().toString(36)).replace(/[^a-z
 const score=()=>ITEMS.reduce((a,it)=>a+(S.items[it.id]||0)*it.pts,0);
 const nItems=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const eqList=()=>ITEMS.filter(i=>!i.multi&&S.items[i.id]).map(i=>i.id);
-function danCorrect(d,stats){let r=0;stats=stats||S.stats;for(let m=0;m<=9;m++){const s=stats&&stats[d+'x'+m];if(s)r+=+s.r||0}return r}
+function danCorrect(d,stats){let r=0;stats=stats||S.stats;for(let m=0;m<=9;m++){const s=stats&&stats[d+'x'+m];if(s)r+=(+s.r||0)+(+s.c||0)}return r}
 function zoneMastered(i,stats){for(let j=1;j<=i;j++)if(!ZONES[j-1].dans.every(d=>danCorrect(d,stats)>=MASTER))return false;return true}
 function zoneOpen(i,stats){return i===0||C.unlockAll||zoneMastered(i,stats)}
 function openDans(){const out=[];for(let i=0;i<4;i++)if(zoneOpen(i))out.push(...ZONES[i].dans);return out.length?out:[2,5]}
@@ -518,7 +518,7 @@ function applyClass(){
  G&&G.setRainbow(!!(C.goal&&C.goal.done));
  const b=C.boss;
  if(b&&b.state==='win'&&S.name&&myNum&&S.bossHit===b.id&&S.bossClaim!==b.id){S.bossClaim=b.id;S.coins+=40;save();hud();celebrate('바위 거인을 물리쳤어요! 함께 싸운 친구들에게 코인 40개!')}
- renderNpcMarks();renderQuestBox();
+ renderNpcMarks();renderQuestBox();renderNext();
 }
 function bossActive(){const b=C.boss;return !!(b&&b.state==='on'&&b.hp>0&&NET&&NET.now()<b.ends)}
 function renderGoal(){
@@ -571,7 +571,7 @@ async function push(){
 let players={},rankData={};
 function hud(){
  $('sCoin').textContent=S.coins;$('sScore').textContent=score();$('sOk').textContent=S.ok;$('sStreak').textContent=S.streak;
- $('shCoin').textContent=S.coins;renderBoard();renderQuestBox();
+ $('shCoin').textContent=S.coins;renderBoard();renderQuestBox();renderNext();
 }
 function allRows(){
  const td=today(),rows=[];
@@ -733,7 +733,7 @@ function check(){
  if(!Q||!Q.input)return;
  const fb=$('qFb');
  if(+Q.input===Q.ans){
-  Q.done=true;if(Q.tries===0)recordStat(Q.key,true);
+  Q.done=true;if(Q.tries===0)recordStat(Q.key,true);else{const st=S.stats[Q.key]||(S.stats[Q.key]={r:0,w:0});st.c=(+st.c||0)+1}
   S.ok++;S.streak++;S.best=Math.max(S.best,S.streak);
   const td=today();if(S.day!==td){S.day=td;S.dOk=0}S.dOk++;
   let gain=Q.boss?5:10,msg=Q.boss?'공격 성공! 코인 +5':'정답이에요! 코인 +10';
@@ -835,6 +835,18 @@ function questProgress(q){
  else if(t.kind==='streak')t.have=Math.max(t.have,Math.min(t.need,S.streak));
  if(t.have>=t.need){const n=npcById(t.npc);toast((n?n.name:'마을 사람')+'의 부탁을 다 들어줬어요! 찾아가서 보상을 받아요.',3200)}
  renderNpcMarks();
+}
+function renderNext(){
+ const box=$('nextBox');if(!box)return;
+ let z=-1;for(let i=1;i<5;i++)if(!zoneOpen(i)){z=i;break}
+ if(z<0||!S.name){box.hidden=true;return}
+ box.hidden=false;box.textContent='';
+ const t=document.createElement('div');t.textContent='「'+ZONES[z].name+'」 열기까지';
+ const p=document.createElement('div');p.className='gl';
+ const ds=ZONES[z-1].dans;let have=0;
+ for(const d of ds){const n=Math.min(MASTER,danCorrect(d));have+=n;const s=document.createElement('span');s.textContent=danName(d)+' '+n+'/'+MASTER;p.append(s)}
+ const bar=document.createElement('div');bar.className='bar';const i=document.createElement('i');i.style.width=(have/(ds.length*MASTER)*100)+'%';bar.append(i);
+ box.append(t,p,bar);
 }
 function renderQuestBox(){
  const t=S.quest,box=$('questBox');box.hidden=!t||!S.name;if(!t)return;
@@ -1081,11 +1093,11 @@ function build3D(){
  const box=(w,h,d,c,x,y,z,p,cast)=>mesh(new THREE.BoxGeometry(w,h,d),toon(c),x,y,z,p,cast);
  const cyl=(rt,rb,h,c,x,y,z,p,seg=16,cast)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg),toon(c),x,y,z,p,cast);
  const textTex=(lines,{w=256,h=64,bg='rgba(0,0,0,.55)',fg='#fff',size=34,radius=18}={})=>{
-  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);
   g.font=size+'px Jua, sans-serif';const tw=Math.min(w-8,g.measureText(lines).width+36);
   g.fillStyle=bg;g.beginPath();const x=(w-tw)/2;g.moveTo(x+radius,4);g.arcTo(x+tw,4,x+tw,h-4,radius);g.arcTo(x+tw,h-4,x,h-4,radius);g.arcTo(x,h-4,x,4,radius);g.arcTo(x,4,x+tw,4,radius);g.fill();
   g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(lines,w/2,h/2+2);
-  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;t.encoding=THREE.sRGBEncoding;return t};
+  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t};
  const sprite=(tex,sx,sy)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,fog:false}));s.scale.set(sx,sy,1);s.renderOrder=10;return s};
 
  /* rock texture */
@@ -1110,7 +1122,7 @@ function build3D(){
    if(v===3){for(let k=0;k<5;k++){g.fillStyle=r()<.5?'rgba(140,105,60,.35)':'rgba(255,240,210,.35)';g.fillRect(X+r()*29,Y+r()*29,2+r()*3,2)}}
    if(v===8){for(let a=0;a<2;a++)for(let b=0;b<2;b++){const sx=X+a*16+(b%2?8:0)*0,sy=Y+b*16;g.fillStyle=['#dcd5c3','#d2cab6','#e2dccb','#cfc7b2'][(x*7+y*3+a+b*2)%4];g.fillRect(sx+1,sy+1,14,14)}}
   }
-  const tex=new THREE.CanvasTexture(c);tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
+  const tex=new THREE.CanvasTexture(c);tex.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy()||8);tex.encoding=THREE.sRGBEncoding;
   const gmat=new THREE.MeshToonMaterial({map:tex,gradientMap:gm});gmat.userData.lin=true;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(W,H),gmat);
   ground.rotation.x=-Math.PI/2;ground.position.set(W/2,0,H/2);ground.receiveShadow=true;scene.add(ground);G0.ground=ground;G0.grounds=[ground];
@@ -1236,7 +1248,7 @@ function build3D(){
  /* signpost + clouds */
  {const g=new THREE.Group();g.position.set(35.6,0,18.2);scene.add(g);cyl(.07,.09,1.6,'#6b4423',0,.8,0,g,6);
   const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshBasicMaterial({map:textTex('구구단 마을',{w:256,h:80,bg:'#8d5a2b',fg:'#fff',size:36,radius:10}),transparent:true,side:THREE.DoubleSide}));p.position.set(0,1.4,.06);g.add(p)}
- const nbC=document.createElement('canvas');nbC.width=512;nbC.height=360;const nbTex=new THREE.CanvasTexture(nbC);nbTex.encoding=THREE.sRGBEncoding;nbTex.anisotropy=4;
+ const nbC=document.createElement('canvas');nbC.width=1024;nbC.height=720;const nbTex=new THREE.CanvasTexture(nbC);nbTex.encoding=THREE.sRGBEncoding;nbTex.anisotropy=4;
  {const g=new THREE.Group();g.position.set(30,0,17.55);scene.add(g);
   for(const sx of[-1.25,1.25])cyl(.1,.12,2.7,'#6b4423',sx,1.35,0,g,8);
   box(2.75,1.95,.14,'#7a4f28',0,1.72,0,g);
@@ -1246,7 +1258,7 @@ function build3D(){
   const rf=mesh(rg,toon('#c0392b',{flatShading:true}),0,2.7,0,g);rf.rotation.y=Math.PI/2;
   box(.7,.12,.5,'#a8713d',0,.06,.6,g,false)}
  function drawNB(rows){
-  const g=nbC.getContext('2d');
+  const g=nbC.getContext('2d');g.setTransform(2,0,0,2,0,0);
   g.fillStyle='#f6e7c1';g.fillRect(0,0,512,360);
   g.fillStyle='#e8d4a2';for(let y=0;y<360;y+=24)g.fillRect(0,y,512,2);
   g.fillStyle='#1d4a32';g.fillRect(0,0,512,62);
@@ -1313,8 +1325,8 @@ function build3D(){
   const tiles=zoneTiles[zone];if(!tiles||!tiles.length)return;
   for(let k=0;k<80;k++){
    const[tx,ty]=pick(tiles);const x=tx+.5,z=ty+.5;
-   if(P&&Math.hypot(x-P.x,z-P.z)<4)continue;
-   if(crystals.some(c=>Math.hypot(c.x-x,c.z-z)<3.5))continue;
+   if(P&&Math.hypot(x-P.x,z-P.z)<3)continue;
+   if(crystals.some(c=>Math.hypot(c.x-x,c.z-z)<3))continue;
    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
    const gem=mesh(gemGeo,gemMats[zone],0,.9,0,g);gem.scale.y=1.4;
    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:ZONES[zone].crys,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.set(1.6,1.6,1);gl.position.y=.9;g.add(gl);
@@ -1390,10 +1402,10 @@ function build3D(){
   const moss=toon('#6fae45',{flatShading:true});part(.7,.25,.6,-1.2,3.35,0,moss);part(.6,.22,.6,1.25,3.3,0,moss);part(.6,.2,.5,0,4.75,0,moss);
   for(const sx of[-.32,.32]){const e=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),new THREE.MeshBasicMaterial({color:'#ffb347'}));e.position.set(sx,4.1,.86);bossBody.add(e);const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a3a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.set(.9,.9,1);gl.position.copy(e.position);bossBody.add(gl)}
  }
- const bbC=document.createElement('canvas');bbC.width=256;bbC.height=44;const bbTex=new THREE.CanvasTexture(bbC);bbTex.encoding=THREE.sRGBEncoding;
+ const bbC=document.createElement('canvas');bbC.width=512;bbC.height=88;const bbTex=new THREE.CanvasTexture(bbC);bbTex.encoding=THREE.sRGBEncoding;
  const bossBar=new THREE.Sprite(new THREE.SpriteMaterial({map:bbTex,transparent:true,depthTest:false}));bossBar.material.userData.lin=true;bossBar.scale.set(3,.52,1);bossBar.position.y=5.6;bossBar.renderOrder=11;boss.add(bossBar);
  let bossState=null,bossHitT=0,bossDieT=0,lastHp=-1;
- function drawBossBar(hp,max){const q=bbC.getContext('2d');q.clearRect(0,0,256,44);q.fillStyle='rgba(30,10,10,.85)';q.fillRect(0,0,256,44);q.fillStyle='#ff6b57';q.fillRect(4,24,248*hp/max,16);q.fillStyle='#fff';q.font='20px Jua, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('바위 거인 '+hp+' / '+max,128,12);bbTex.needsUpdate=true}
+ function drawBossBar(hp,max){const q=bbC.getContext('2d');q.setTransform(2,0,0,2,0,0);q.clearRect(0,0,256,44);q.fillStyle='rgba(30,10,10,.85)';q.fillRect(0,0,256,44);q.fillStyle='#ff6b57';q.fillRect(4,24,248*hp/max,16);q.fillStyle='#fff';q.font='20px Jua, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('바위 거인 '+hp+' / '+max,128,12);bbTex.needsUpdate=true}
  // rainbow
  const rainbow=new THREE.Group();rainbow.position.set(33,0,35.5);rainbow.rotation.y=Math.PI/2;rainbow.visible=false;scene.add(rainbow);
  ['#ff5a5a','#ff9f43','#ffd93b','#6bd66b','#4aa3df','#5b6be0','#a66be0'].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(6.2-i*.24,.13,6,56,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8}));rainbow.add(m)});
@@ -1502,7 +1514,7 @@ function build3D(){
  const camPos=new THREE.Vector3(P.x,5.2,P.z+8.5),look=new THREE.Vector3(P.x,1.25,P.z);
  let inDoor=false,inNB=false,last=performance.now();
  function frame(t){
-  const dt=Math.min(.05,(t-last)/1000);last=t;
+  adaptRes(t-last,t);const dt=Math.min(.05,(t-last)/1000);last=t;
   let dx=0,dz=0;
   if(!modal&&!C.paused&&!teacherOpen){
    const k=pad?new Set([pad]):keys;
@@ -1571,7 +1583,18 @@ function build3D(){
   requestAnimationFrame(frame);
  }
  fix(scene);
- const setGfx=hi=>{renderer.setPixelRatio(hi?Math.min(devicePixelRatio||1,2):1);sun.castShadow=hi;clouds.forEach((c,i)=>c.sp.visible=hi||i%2===0)};
+ let gfxHi=true,prTarget=1,prNow=1,fpsAcc=0,fpsN=0,fpsT=0,slowRuns=0,fastRuns=0;
+ const applyPR=v=>{prNow=Math.round(v*100)/100;renderer.setPixelRatio(prNow)};
+ const setGfx=hi=>{gfxHi=hi;prTarget=hi?Math.min(2,Math.max(devicePixelRatio||1,1.5)):Math.min(devicePixelRatio||1,1.25);applyPR(prTarget);sun.castShadow=hi;clouds.forEach((c,i)=>c.sp.visible=hi||i%2===0);slowRuns=fastRuns=0};
+ function adaptRes(dtMs,t){
+  if(document.hidden||dtMs>250)return;
+  fpsAcc+=dtMs;fpsN++;
+  if(t-fpsT<2000)return;
+  const avg=fpsAcc/fpsN;fpsAcc=0;fpsN=0;fpsT=t;
+  if(avg>40){slowRuns++;fastRuns=0;if(slowRuns>=2&&prNow>1){applyPR(Math.max(1,prNow-.25));slowRuns=0}}
+  else if(avg<22){fastRuns++;slowRuns=0;if(fastRuns>=3&&prNow<prTarget){applyPR(Math.min(prTarget,prNow+.25));fastRuns=0}}
+  else{slowRuns=0;fastRuns=0}
+ }
  function teleport(x,z,rot){P.x=x;P.z=z;P.rot=rot;P.tx=null;marker.visible=false;camYaw=rot-Math.PI;const cd=camDist*(cw<ch?1.3:1);camPos.set(x+Math.sin(camYaw)*cd,1.7+cd*.42,z+Math.cos(camYaw)*cd);look.set(x,1.25,z);lastSent='';sendPresence()}
  function burst(){
   const n=80,geo=new THREE.BufferGeometry(),pos=new Float32Array(n*3),vel=[];
@@ -1604,7 +1627,7 @@ function build3D(){
   setRainbow:v=>{rainbow.visible=v},
   recolor:()=>me.setColor(S.color),
   relabel:()=>{me.setName(S.name,true);me.setColor(S.color)},
-  solved:(c,text)=>{addFloat(c.x,1.6,c.z,text);scene.remove(c.g);crystals=crystals.filter(k=>k!==c);setTimeout(()=>spawnCrystal(c.zone,P),3000)},
+  solved:(c,text)=>{addFloat(c.x,1.6,c.z,text);scene.remove(c.g);crystals=crystals.filter(k=>k!==c);setTimeout(()=>spawnCrystal(c.zone,P),1500)},
   bought:it=>{me.setEq(new Set(eqList()));addFloat(P.x,2.6,P.z,it.name+'!')},
   refreshEq:()=>me.setEq(new Set(eqList())),
   _crystals:()=>crystals,_npcs:()=>npcObjs,
@@ -1752,9 +1775,9 @@ const G0={};
 function boot3D(){
  if(!window.THREE){$('load').textContent='3D 그림을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';return}
  try{G=build3D();$('load').hidden=true;
-  let hi=true;try{const v=localStorage.getItem('gugu-gfx');hi=v?v==='hi':!(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)}catch(e){}
+  let hi=true;try{const v=localStorage.getItem('gugu-gfx2');hi=v?v==='hi':true}catch(e){}
   const setB=()=>{$('bGfx').textContent=hi?'그래픽: 고급':'그래픽: 가볍게';G.setGfx(hi)};setB();
-  $('bGfx').onclick=()=>{hi=!hi;try{localStorage.setItem('gugu-gfx',hi?'hi':'lo')}catch(e){}setB()};
+  $('bGfx').onclick=()=>{hi=!hi;try{localStorage.setItem('gugu-gfx2',hi?'hi':'lo')}catch(e){}setB()};
  }catch(e){console.error(e);G=null;$('load').textContent='이 기기에서는 3D 화면을 열 수 없어요. 크롬이나 엣지로 열어 주세요.'}
 }
 boot3D();
